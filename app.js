@@ -1,22 +1,28 @@
-/* Build Your Child — a speculative shopping site for designer babies.
-   Every screen is laid out on the 1728px Figma frame and scaled to the window. */
+/* Build Your Child — a speculative shopping site for designer babies. */
 
 const A = "assets/";
 const MOTHERS = [1, 2, 3, 4, 5];
-const MOTHER_SCRIBBLE = { 1: "p25", 2: "p5", 3: "p4", 4: "p27", 5: "p12" };
+const MOTHER_BG = { 1: "p25", 2: "p5", 3: "p4", 4: "p27", 5: "p12" };
+const MOTHER_FEE = { 1: 12000, 2: 15000, 3: 9000, 4: 11000, 5: 18000 };
 
 const GENETIC = [
-  { key: "eye", label: "Eye Colour", page: "p13", options: ["blue", "aqua", "amber", "brown"] },
-  { key: "nose", label: "Nose", page: "p14", options: ["straight", "hump", "upturned", "flat"] },
-  { key: "mouth", label: "Mouth", page: "p15", options: ["regular", "thick", "thin", "full"] },
-  { key: "ear", label: "Ears", page: "p16", options: ["long", "round", "lobe", "nolobe"] },
+  { key: "eye", label: "Eye colour", bg: "p13", options: ["blue", "aqua", "amber", "brown"] },
+  { key: "nose", label: "Nose", bg: "p14", options: ["straight", "hump", "upturned", "flat"] },
+  { key: "mouth", label: "Mouth", bg: "p15", options: ["regular", "thick", "thin", "full"] },
+  { key: "ear", label: "Ears", bg: "p16", options: ["long", "round", "lobe", "nolobe"] },
 ];
-const OPTION_NAME = { lobe: "Ear lobe", nolobe: "No ear lobe", full: "Thick #2" };
+const NAME = { lobe: "Ear lobe", nolobe: "No ear lobe", full: "Full", boy: "Boy", girl: "Girl" };
+const nm = (o) => NAME[o] || o.charAt(0).toUpperCase() + o.slice(1);
 
 const COLORS = [
-  ["red", "Red", "#ff002b"], ["orange", "ORANGE", "#ff5900"], ["yellow", "Yellow", "#ffcc00"],
-  ["pink", "Pink", "#ff3198"], ["purple", "Purple", "#8136e2"], ["blue", "Blue", "#0059ff"],
-  ["green", "Green", "#08a825"], ["black", "Black", "#000"],
+  ["red", "Red", "#ff002b", "Confidence, ambition, passionate"],
+  ["orange", "Orange", "#ff5900", "Freedom, warmth, motivation"],
+  ["yellow", "Yellow", "#f0b800", "Optimism, energetic, fun"],
+  ["pink", "Pink", "#ff3198", "Sensitive, love, care"],
+  ["purple", "Purple", "#8136e2", "Creativity, fantasy, deep"],
+  ["blue", "Blue", "#0059ff", "Responsible, trust, peace"],
+  ["green", "Green", "#08a825", "Equilibrium, stable, nature"],
+  ["black", "Black", "#0b0b0b", "Professional, power, accuracy"],
 ];
 
 const PACKAGE = [
@@ -30,194 +36,221 @@ const ADVANCED = [
   { name: "Neurodegenerative Disorders (Some forms)", price: 39000, info: ["Alzheimer’s disease can have genetic components (APOE gene variants), but also strong environmental influences.", "Parkinson’s disease also has certain hereditary forms (e.g., mutations in LRRK2), but many cases are sporadic."] },
 ];
 const PRO_PRICE = 20000;
-const HEIGHT_TICKS = ["Lower", "140 CM", "145 CM", "150 CM", "155 CM", "160 CM", "165 CM", "170 CM", "175 CM", "180 CM", "185 CM", "190 CM", "Higher"];
+const HEIGHTS = [140, 145, 150, 155, 160, 165, 170, 175, 180, 185, 190];
 
 /* ---------- state ---------- */
-const fresh = () => ({ mother: 1, eye: null, nose: null, mouth: null, ear: null, height: 4, pro: false, gender: null, personality: {}, advanced: [] });
-let S = Object.assign(fresh(), JSON.parse(sessionStorage.getItem("byc") || "{}"));
-const save = () => sessionStorage.setItem("byc", JSON.stringify(S));
-
-/* ---------- little helpers ---------- */
-const app = document.getElementById("app");
-const stage = document.getElementById("stage");
-const go = (h) => { location.hash = h; };
-const px = (o) => Object.entries(o).map(([k, v]) => `${k}:${typeof v === "number" ? v + "px" : v}`).join(";");
-const at = (o) => `class="abs" style="${px(o)}"`;
+const fresh = () => ({ mother: null, eye: null, nose: null, mouth: null, ear: null, height: 165, pro: false, gender: null, personality: {}, advanced: [] });
+let S = Object.assign(fresh(), JSON.parse(sessionStorage.getItem("byc2") || "{}"));
+const save = () => { sessionStorage.setItem("byc2", JSON.stringify(S)); updateTotal(); };
+const total = () => (S.mother ? MOTHER_FEE[S.mother] : 0) + (S.pro ? PRO_PRICE : 0) + S.advanced.reduce((t, i) => t + ADVANCED[i].price, 0);
 const money = (n) => "$" + n.toLocaleString("en-US");
 
-const ICON = {
-  back: `<svg viewBox="0 0 174 56"><line x1="2" y1="22" x2="173" y2="22" stroke="#000" stroke-width="1.2"/><polyline points="33,1 2,22 33,55" fill="none" stroke="#000" stroke-width="1.2"/></svg>`,
-  next: `<svg viewBox="0 0 44 74"><polyline points="3,2 40,37 3,72" fill="none" stroke="#000" stroke-width="3"/></svg>`,
-  chevron: `<svg viewBox="0 0 39 22"><polyline points="2,2 19.5,19 37,2" fill="none" stroke="#000" stroke-width="3"/></svg>`,
-  check: `<svg class="check" viewBox="0 0 36 36"><rect x="1" y="6" width="28" height="28" fill="none" stroke="#000" stroke-width="1.5"/><polyline points="6,19 13,29 34,3" fill="none" stroke="#000" stroke-width="2"/></svg>`,
-  cross: `<svg class="check" viewBox="0 0 36 36"><rect x="1" y="6" width="28" height="28" fill="none" stroke="#000" stroke-width="1.5"/><path d="M5 10 L25 30 M25 10 L5 30" stroke="#000" stroke-width="1.5"/></svg>`,
-  tick: `<svg viewBox="0 0 36 36"><polyline points="4,17 12,28 34,2" fill="none" stroke="#000" stroke-width="2.4"/></svg>`,
-};
+/* ---------- shell ---------- */
+const STEPS = [
+  ["mother", "Mother"], ["eye", "Eyes"], ["nose", "Nose"], ["mouth", "Mouth"], ["ear", "Ears"],
+  ["height", "Height"], ["pro", "Pro"], ["cart", "Checkout"],
+];
+const STEP_OF = { mother: 0, eye: 1, nose: 2, mouth: 3, ear: 4, height: 5, pro: 6, gender: 6, personality: 6, diseases: 6, cart: 7 };
 
-const back = (to) => `<button class="back" aria-label="Back" data-go="${to}">${ICON.back}</button>`;
-const scribble = (p, extra = "") => `<img class="scribble ${extra}" src="${A}scribbles/${p}.svg" alt="" aria-hidden="true">`;
-const heading = (name, left, top, h = 27) => `<div class="heading" style="${px({ left, top, height: h })}"><img src="${A}type/${name}.svg" alt="${name}"></div>`;
+document.body.innerHTML = `
+  <div class="bg" aria-hidden="true"></div>
+  <div class="page">
+    <header class="bar">
+      <a class="brand" href="#/">Build Your Child</a>
+      <ol class="steps">${STEPS.map(([k, l]) => `<li data-step="${k}">${l}</li>`).join("")}</ol>
+      <span class="steps-short"></span>
+      <a class="total-pill" href="#/cart" aria-label="Cart total">${money(0)}</a>
+    </header>
+    <main id="app"></main>
+  </div>`;
+const app = document.getElementById("app");
+const bg = document.querySelector(".bg");
+const pill = document.querySelector(".total-pill");
+let shown = null;
+function updateTotal() {
+  const t = total();
+  pill.textContent = money(t);
+  if (shown !== null && t !== shown) { pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump"); }
+  shown = t;
+}
+function setStep(key) {
+  const n = STEP_OF[key];
+  document.querySelectorAll(".steps li").forEach((li, i) => {
+    li.className = n === undefined ? "" : i < n ? "done" : i === n ? "now" : "";
+  });
+  document.querySelector(".steps-short").textContent = n === undefined ? "" : `Step ${n + 1} / ${STEPS.length} · ${STEPS[n][1]}`;
+}
+
+/* ---------- helpers ---------- */
+const go = (h) => (location.hash = h);
+const type = (name, cls = "", alt = name) => `<img class="type ${cls}" src="${A}type/${name}.svg" alt="${alt}">`;
+const back = (to, label = "Back") => `<a class="back" href="${to}"><svg viewBox="0 0 46 16"><path d="M45 8H2M9 1 2 8l7 7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>${label}</a>`;
+const next = (to, label = "Next", ok = true) => `<a class="btn" href="${to}" ${ok ? "" : "disabled aria-disabled=true"}>${label} <span class="arr">→</span></a>`;
+const chev = `<svg viewBox="0 0 22 14"><path d="M1 2l10 10L21 2" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+
+function range({ min, max, step = 1, value, label }) {
+  return `<div class="range"><input type="range" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label}"></div>`;
+}
+function wireRange(input, onInput) {
+  const paint = () => input.style.setProperty("--fill", ((input.value - input.min) / (input.max - input.min)) * 100 + "%");
+  input.addEventListener("input", () => { paint(); onInput(+input.value); });
+  paint();
+}
+
+/* Summary card for the builder steps */
+function summary() {
+  const m = S.mother || 1;
+  return `
+    <aside class="summary">
+      <p class="kicker">Your mother</p>
+      ${type("top" + m, "", "Top Choice #" + m)}
+      <img class="collage" src="${A}mothers/collage${m}.png" alt="">
+      <dl>${GENETIC.map((g) => `<dt>${g.label}</dt><dd>${S[g.key] ? nm(S[g.key]) : "—"}</dd>`).join("")}
+        <dt>Height</dt><dd>${S.height} cm</dd></dl>
+      <label>Change mother<select>${MOTHERS.map((k) => `<option value="${k}" ${k === m ? "selected" : ""}>Top Choice #${k}</option>`).join("")}</select></label>
+    </aside>`;
+}
+function wireSummary(root) {
+  const sel = root.querySelector(".summary select");
+  if (sel) sel.onchange = () => { S.mother = +sel.value; save(); render(); };
+}
 
 /* ---------- screens ---------- */
 function home() {
-  const spots = { 3: [60, 95, 250, 210], 2: [300, 500, 290, 300], 5: [860, 455, 190, 160], 1: [1255, 135, 290, 275], 4: [1300, 635, 235, 180] };
-  const collages = MOTHERS.map((m) => {
-    const [l, t, w, h] = spots[m];
-    return `<button class="home-collage" style="${px({ left: l, top: t + 250, width: w, height: h })}" data-go="#/mother/${m}" aria-label="Top Choice #${m}"><img src="${A}mothers/collage${m}.png" alt=""><span>Top Choice #${m}</span></button>`;
-  }).join("");
   return {
-    h: 1367,
+    bg: "p11",
     html: `
-      <nav class="nav">
-        <a href="#/mother/1"><span>View Perfect<br>Mothers</span></a>
-        <a href="#/genetic/eye"><span>Modify Your<br>Baby’s Genetics</span></a>
-        <a href="#/mother/1" data-reset><span>START<br>NOW</span></a>
-      </nav>
-      <div style="position:absolute;left:0;top:250px;width:1728px;height:1117px">${scribble("p11")}</div>
-      ${collages}
-      <div class="rule" style="top:${1084 + 250}px"></div>`,
+      <section class="hero">
+        <h1 class="display"><span>Would you like</span><span>to have me as</span><span>your child?</span></h1>
+        <p class="lede">Choose from our five Top Choice mothers. Design your baby’s eyes, nose, mouth, ears and height. Upgrade to Pro for gender, personality and disease removal. Delivered to your door.</p>
+        <div class="actions" style="margin-top:0">${next("#/mother/1", "Build me today")}<a class="link" href="#/genetic/eye">Skip to genetics</a></div>
+      </section>
+      <p class="kicker">View perfect mothers</p>
+      <div class="mothers">${MOTHERS.map((m) => `
+        <a class="mcard" href="#/mother/${m}" style="text-decoration:none">
+          <div class="art"><img src="${A}mothers/collage${m}.png" alt=""></div>
+          ${type("top" + m, "", "Top Choice #" + m)}
+          <small>From ${money(MOTHER_FEE[m])}</small>
+        </a>`).join("")}</div>`,
   };
 }
 
 function mother(n) {
   n = Math.min(5, Math.max(1, +n || 1));
   const imgs = [1, 2, 3, 4, 5, 6, 7].map((i) => `${A}mothers/m${n}-${i}.jpg`);
+  const prev = n === 1 ? 5 : n - 1, nxt = n === 5 ? 1 : n + 1;
   return {
-    h: 1117,
+    step: "mother",
+    bg: MOTHER_BG[n],
     html: `
-      ${scribble(MOTHER_SCRIBBLE[n])}
-      ${back("#/")}
-      <div class="thumbs">${imgs.map((src, i) => `<button data-thumb="${i}" class="${i === 0 ? "on" : ""}"><img src="${src}" alt=""></button>`).join("")}</div>
-      <button class="arrow-next" data-go="#/mother/${(n % 5) + 1}" aria-label="Next mother">${ICON.next}</button>
-      ${heading("top" + n, 123, 300, 28)}
-      <div class="hero"><img src="${imgs[0]}" alt="Top Choice #${n}"><button class="tbtn pick" data-pick="${n}">Pick This</button></div>
-      <div class="rule" style="top:1084px"></div>`,
+      ${back("#/", "All mothers")}
+      <div class="mother">
+        <div>
+          <div class="stage"><img src="${imgs[0]}" alt="Top Choice #${n}"></div>
+          <div class="strip">${imgs.map((src, i) => `<button class="${i ? "" : "on"}" data-i="${i}" aria-label="Photo ${i + 1}"><img src="${src}" alt=""></button>`).join("")}</div>
+        </div>
+        <aside class="mside">
+          ${type("top" + n, "big", "Top Choice #" + n)}
+          <div class="collage"><img src="${A}mothers/collage${n}.png" alt=""></div>
+          <p class="kicker">Maternal body fee</p>
+          <p class="h1">${money(MOTHER_FEE[n])}</p>
+          <button class="btn" data-pick style="width:100%">Pick this mother <span class="arr">→</span></button>
+          <div class="pager"><a href="#/mother/${prev}">← Top Choice #${prev}</a><a href="#/mother/${nxt}">Top Choice #${nxt} →</a></div>
+        </aside>
+      </div>`,
     after(root) {
-      root.querySelectorAll(".thumbs button").forEach((b) => {
-        const img = b.querySelector("img");
-        const size = () => { b.style.width = Math.max(126, Math.min(271, (img.naturalWidth / img.naturalHeight) * 150)) + "px"; };
-        img.complete ? size() : img.addEventListener("load", size);
-        b.onclick = () => {
-          root.querySelectorAll(".thumbs button").forEach((x) => x.classList.remove("on"));
-          b.classList.add("on");
-          root.querySelector(".hero img").replaceWith(Object.assign(document.createElement("img"), { src: img.src, alt: "" }));
-        };
-      });
+      const stage = root.querySelector(".stage");
+      root.querySelectorAll(".strip button").forEach((b) => (b.onclick = () => {
+        root.querySelectorAll(".strip button").forEach((x) => x.classList.toggle("on", x === b));
+        stage.replaceChildren(Object.assign(document.createElement("img"), { src: imgs[+b.dataset.i], alt: "" }));
+      }));
       root.querySelector("[data-pick]").onclick = () => { S.mother = n; save(); go("#/genetic/eye"); };
     },
   };
-}
-
-/* Left column + mother collage, shared by the four feature pages and height */
-function maternal(H, backTo) {
-  const m = S.mother;
-  return `
-    ${back(backTo)}
-    <div class="label abs" style="left:82px;top:192px">Maternal Body</div>
-    <div class="label abs" style="left:82px;top:680px">Genetic Selection</div>
-    <div class="vline" style="top:213px;height:${H - 213}px"></div>
-    ${heading("top" + m, 455, 201, 28)}
-    <div class="collage"><img src="${A}mothers/collage${m}.png" alt="Top Choice #${m}"></div>
-    <div class="change">
-      <button data-toggle>${ICON.chevron}<span>Change Mother</span></button>
-      <ul>${MOTHERS.map((k) => `<li><button data-mother="${k}" class="${k === m ? "on" : ""}">Top Choice ${k}</button></li>`).join("")}</ul>
-    </div>
-    <div class="rule" style="top:${H - 80}px"></div>`;
-}
-function wireMaternal(root) {
-  const box = root.querySelector(".change");
-  box.querySelector("[data-toggle]").onclick = () => box.classList.toggle("open");
-  box.querySelectorAll("[data-mother]").forEach((b) => (b.onclick = () => { S.mother = +b.dataset.mother; save(); render(); }));
 }
 
 function genetic(key) {
   if (key === "height") return height();
   const i = Math.max(0, GENETIC.findIndex((g) => g.key === key));
   const g = GENETIC[i];
-  const next = i < GENETIC.length - 1 ? "#/genetic/" + GENETIC[i + 1].key : "#/genetic/height";
-  const H = 1402;
+  if (!S.mother) { S.mother = 1; save(); }
+  const nextHref = i < GENETIC.length - 1 ? "#/genetic/" + GENETIC[i + 1].key : "#/genetic/height";
   return {
-    h: H,
+    step: g.key,
+    bg: g.bg,
     html: `
-      ${scribble(g.page)}
-      ${maternal(H, i ? "#/genetic/" + GENETIC[i - 1].key : "#/mother/" + S.mother)}
-      ${heading(g.key, 455, 686)}
-      <div class="cards" style="top:760px">${g.options.map((o) => `
-        <button class="card ${S[g.key] === o ? "on" : ""}" data-opt="${o}" aria-label="${OPTION_NAME[o] || o}">
-          <img src="${A}cards/${g.key}-${o}.jpg" alt=""><span>${OPTION_NAME[o] || o}</span></button>`).join("")}</div>
-      <button class="tbtn abs" style="left:1537px;top:945px" data-go="${next}" ${S[g.key] ? "" : "disabled"}>Next</button>`,
+      ${back(i ? "#/genetic/" + GENETIC[i - 1].key : "#/mother/" + S.mother)}
+      <div class="builder">
+        ${summary()}
+        <section>
+          <p class="kicker">Genetic selection · ${i + 1} of 5</p>
+          ${type(g.key, "big")}
+          <div class="opts">${g.options.map((o) => `
+            <button class="opt ${S[g.key] === o ? "on" : ""}" data-opt="${o}">
+              <div class="pic"><img src="${A}cards/${g.key}-${o}.jpg" alt=""></div><span>${nm(o)}</span>
+            </button>`).join("")}</div>
+          <div class="actions end">${next(nextHref, "Next", !!S[g.key])}</div>
+        </section>
+      </div>`,
     after(root) {
-      wireMaternal(root);
+      wireSummary(root);
       root.querySelectorAll("[data-opt]").forEach((b) => (b.onclick = () => { S[g.key] = b.dataset.opt; save(); render(); }));
     },
   };
 }
 
-function slider(el, steps, value, onChange) {
-  const fill = el.querySelector(".fill"), thumb = el.querySelector(".thumb");
-  const paint = (p) => { thumb.style.left = `calc((100% - 48px) * ${p / 100})`; fill.style.width = `calc((100% - 48px) * ${p / 100} + 24px)`; };
-  const set = (v) => {
-    v = Math.max(0, Math.min(steps, v));
-    const p = (v / steps) * 100;
-    paint(p);
-    if (v !== value) { value = v; onChange(v); }
-  };
-  const fromEvent = (e) => { const r = el.getBoundingClientRect(); set(Math.round(((e.clientX - r.left) / r.width) * steps)); };
-  el.addEventListener("pointerdown", (e) => { el.setPointerCapture(e.pointerId); fromEvent(e); });
-  el.addEventListener("pointermove", (e) => { if (el.hasPointerCapture(e.pointerId)) fromEvent(e); });
-  paint((value / steps) * 100);
-}
-const sliderHTML = (style) => `<div class="slider" style="${style}" role="slider"><div class="track"></div><div class="fill"></div><div class="thumb"></div></div>`;
-
 function height() {
-  const H = 1376;
-  const L = 548, W = 870;
   return {
-    h: H,
+    step: "height",
+    bg: "p17",
     html: `
-      ${scribble("p17")}
-      ${maternal(H, "#/genetic/ear")}
-      ${heading("height", 455, 686)}
-      <div class="label abs" style="left:455px;top:814px;font-size:40px">Short</div>
-      ${sliderHTML(px({ left: L, top: 810, width: W }))}
-      <div class="label abs" style="left:1450px;top:814px;font-size:40px">High</div>
-      <div class="ticks" style="${px({ left: L, top: 890, width: W, height: 30 })}"><span class="base"></span>
-        ${HEIGHT_TICKS.map((t, i) => `<div style="left:${(i / (HEIGHT_TICKS.length - 1)) * 100}%;top:${i % 2 ? -8 : 0}px">${t}</div>`).join("")}</div>
-      <div class="small abs" style="left:552px;top:945px">We can only guarantee an approximate height. The height will be within a 5 cm difference range.</div>
-      <button class="tbtn abs" style="left:1537px;top:1000px" data-go="#/pro">Next</button>`,
+      ${back("#/genetic/ear")}
+      <div class="builder">
+        ${summary()}
+        <section>
+          <p class="kicker">Genetic selection · 5 of 5</p>
+          ${type("height", "big")}
+          <p class="height-read"><span data-h>${S.height}</span> cm</p>
+          ${range({ min: 140, max: 190, step: 5, value: S.height, label: "Height" })}
+          <div class="range"><div class="ends"><span>Short</span><span>High</span></div></div>
+          <p class="note">We can only guarantee an approximate height. The height will be within a 5 cm difference range.</p>
+          <div class="actions end">${next("#/pro")}</div>
+        </section>
+      </div>`,
     after(root) {
-      wireMaternal(root);
-      slider(root.querySelector(".slider"), HEIGHT_TICKS.length - 1, S.height, (v) => { S.height = v; save(); });
+      wireSummary(root);
+      const out = root.querySelector("[data-h]");
+      wireRange(root.querySelector("input[type=range]"), (v) => {
+        S.height = v; out.textContent = v; save();
+        const dd = root.querySelectorAll(".summary dd"); dd[dd.length - 1].textContent = v + " cm";
+      });
     },
   };
 }
 
-const proTitle = (text = "Would you like your BB that truly stands out?") => `
-  <div class="title">${text}</div>
-  <button class="tbtn abs" style="left:1451px;top:222px" data-skip>Skip</button>`;
-const proLeft = (H) => `
-  <div class="label abs" style="left:82px;top:464px">Pro Selection</div>
-  <div class="vline" style="top:328px;height:${H - 328}px"></div>
-  <div class="rule" style="top:${H - 80}px"></div>`;
-function wireSkip(root) { const s = root.querySelector("[data-skip]"); if (s) s.onclick = () => { S.pro = false; save(); go("#/cart"); }; }
+const skip = `<button class="link" data-skip>No thanks, skip to checkout</button>`;
+function wireSkip(root) {
+  root.querySelectorAll("[data-skip]").forEach((b) => (b.onclick = () => { S.pro = false; S.gender = null; S.personality = {}; S.advanced = []; save(); go("#/cart"); }));
+}
 
 function pro() {
-  const H = 1376;
   return {
-    h: H,
+    step: "pro",
+    bg: "p18",
     html: `
-      ${scribble("p18")}
       ${back("#/genetic/height")}
-      ${proTitle()}
-      <div class="price-circle"><span class="only">Only</span><span class="amt">${money(PRO_PRICE).replace(",", "")}</span></div>
-      <div class="vline" style="top:621px;height:${H - 621}px"></div>
-      <ul class="bullets">
-        <li>Select the gender: Gender selection is purely for aesthetic and personal preference.</li>
-        <li>Choose the personality: Personalize bb with these exciting options; influencing future behaviour and interactions.</li>
-        <li>Remove Genetic diseases: This advanced procedure removes any potential genetic diseases that may affect your droid’s health and lifespan.</li>
-      </ul>
-      <button class="tbtn abs" style="left:1307px;top:912px" data-yes>Of Course, I Will</button>
-      <div class="rule" style="top:${H - 80}px"></div>`,
+      <h1 class="h1">Would you like your BB that truly stands out?</h1>
+      <div class="upsell" style="margin-top:36px">
+        <div class="price"><small>Only</small><b>${money(PRO_PRICE)}</b></div>
+        <div>
+          <ul class="perks">
+            <li><b>Select the gender</b><span>Gender selection is purely for aesthetic and personal preference.</span></li>
+            <li><b>Choose the personality</b><span>Personalize your BB with these exciting options, influencing future behaviour and interactions.</span></li>
+            <li><b>Remove genetic diseases</b><span>This advanced procedure removes any potential genetic diseases that may affect your BB’s health and lifespan.</span></li>
+          </ul>
+          <div class="actions"><button class="btn" data-yes>Of course, I will <span class="arr">→</span></button>${skip}</div>
+        </div>
+      </div>`,
     after(root) {
       wireSkip(root);
       root.querySelector("[data-yes]").onclick = () => { S.pro = true; save(); go("#/gender"); };
@@ -226,19 +259,17 @@ function pro() {
 }
 
 function gender() {
-  const H = 1376;
   return {
-    h: H,
+    step: "gender",
+    bg: "p19",
     html: `
-      ${scribble("p19")}
       ${back("#/pro")}
-      ${proTitle()}
-      ${proLeft(H)}
-      ${heading("gender", 455, 467)}
-      <div class="cards" style="top:573px;gap:128px">${["boy", "girl"].map((o) => `
-        <button class="card ${S.gender === o ? "on" : ""}" data-opt="${o}" aria-label="${o}"><img src="${A}cards/gender-${o}.jpg" alt=""><span>${o}</span></button>`).join("")}</div>
-      <div class="small abs" style="left:455px;top:862px;width:990px">This selection refers to the biological characteristics such as its physical appearance and voice, it will not determine or influence the gender identity.</div>
-      <button class="tbtn abs" style="left:1537px;top:996px" data-go="#/personality" ${S.gender ? "" : "disabled"}>Next</button>`,
+      <p class="kicker">Pro selection · 1 of 3</p>
+      ${type("gender", "big")}
+      <div class="opts two">${["boy", "girl"].map((o) => `
+        <button class="opt ${S.gender === o ? "on" : ""}" data-opt="${o}"><div class="pic"><img src="${A}cards/gender-${o}.jpg" alt=""></div><span>${nm(o)}</span></button>`).join("")}</div>
+      <p class="note" style="max-width:620px">This selection refers to the biological characteristics such as its physical appearance and voice. It will not determine or influence the gender identity.</p>
+      <div class="actions end">${skip}${next("#/personality", "Next", !!S.gender)}</div>`,
     after(root) {
       wireSkip(root);
       root.querySelectorAll("[data-opt]").forEach((b) => (b.onclick = () => { S.gender = b.dataset.opt; S.pro = true; save(); render(); }));
@@ -247,39 +278,32 @@ function gender() {
 }
 
 function personality() {
-  const H = 1875;
-  const tops = [558, 667, 764, 863, 970, 1073, 1176, 1279];
   return {
-    h: H,
+    step: "personality",
+    bg: "p21",
     html: `
-      ${scribble("p21")}
       ${back("#/gender")}
-      ${proTitle()}
-      ${proLeft(H)}
-      ${heading("personality", 455, 467)}
-      ${COLORS.map(([k, name, c], i) => `
-        <div class="prow" style="top:${tops[i]}px" data-color="${k}">
-          <span class="cname" style="color:${c}">${name}</span>
-          <span class="lo">Low</span>
-          ${sliderHTML("")}
-          <span class="hi">High</span>
-        </div>`).join("")}
-      <div class="pcard"><img alt=""></div>
-      <button class="tbtn abs" style="left:1537px;top:1371px" data-go="#/diseases">Next</button>`,
+      <p class="kicker">Pro selection · 2 of 3</p>
+      ${type("personality", "big")}
+      <div class="split">
+        <div class="traits">${COLORS.map(([k, name, c]) => `
+          <div class="trait" data-k="${k}">
+            <button class="name" style="color:${c}">${name}</button>
+            ${range({ min: 0, max: 100, value: S.personality[k] || 0, label: name })}
+            <span class="val">${S.personality[k] || 0}%</span>
+          </div>`).join("")}</div>
+        <aside class="preview"><img src="${A}personality/red.jpg" alt=""><p>Confidence, ambition, passionate</p></aside>
+      </div>
+      <div class="actions end">${skip}${next("#/diseases")}</div>`,
     after(root) {
       wireSkip(root);
-      const card = root.querySelector(".pcard"), img = card.querySelector("img");
-      root.querySelectorAll(".prow").forEach((row) => {
-        const k = row.dataset.color;
-        slider(row.querySelector(".slider"), 100, S.personality[k] || 0, (v) => { S.personality[k] = v; S.pro = true; save(); });
-        const show = () => {
-          img.src = `${A}personality/${k}.jpg`;
-          card.style.left = "50px"; card.style.top = Math.max(520, row.offsetTop - 100) + "px";
-          card.classList.add("show");
-        };
-        row.querySelector(".cname").addEventListener("mouseenter", show);
-        row.addEventListener("pointerdown", show);
-        row.addEventListener("mouseleave", () => card.classList.remove("show"));
+      const pimg = root.querySelector(".preview img"), ptxt = root.querySelector(".preview p");
+      const show = (k) => { const c = COLORS.find((x) => x[0] === k); pimg.src = `${A}personality/${k}.jpg`; ptxt.textContent = c[3]; };
+      root.querySelectorAll(".trait").forEach((row) => {
+        const k = row.dataset.k, val = row.querySelector(".val");
+        wireRange(row.querySelector("input"), (v) => { S.personality[k] = v; S.pro = true; val.textContent = v + "%"; save(); show(k); });
+        row.addEventListener("mouseenter", () => show(k));
+        row.querySelector(".name").onclick = () => show(k);
       });
     },
   };
@@ -287,137 +311,109 @@ function personality() {
 
 function diseases() {
   return {
-    h: 2300,
+    step: "diseases",
+    bg: "p22",
     html: `
-      ${scribble("p22")}
       ${back("#/personality")}
-      ${proTitle("Would you like a baby that truly stands out?")}
-      ${proLeft(2300)}
-      ${heading("remove", 455, 468)}
-      <div class="dbox">
-        <ul>${PACKAGE.map((d) => `<li>${ICON.check}<span>${d}</span></li>`).join("")}</ul>
-        <div class="note">The package includes single-gene (monogenic) disorders removal</div>
+      <p class="kicker">Pro selection · 3 of 3</p>
+      ${type("remove", "big", "Remove genetic diseases")}
+      <div class="pkg">
+        <ul>${PACKAGE.map((d) => `<li>${d}</li>`).join("")}</ul>
+        <p class="mono">Included with Pro: single-gene (monogenic) disorders removal.</p>
       </div>
-      <div class="adv-title">Advanced Removal</div>
-      <div class="adv-sub">We can remove Polygenic or Multifactorial Conditions</div>
-      <div class="adv">
-        ${ADVANCED.map((a, i) => `
-          <div class="adv-row ${S.advanced.includes(i) ? "on" : ""}" data-i="${i}">
-            <div class="line">
-              <button class="box" data-buy aria-label="Add ${a.name}">${ICON.tick}</button>
-              <button class="name" data-open>${ICON.chevron}<span>${a.name}</span></button>
-              <span class="price">${money(a.price).replace(",", "")}</span>
-            </div>
-            <ul class="info">${a.info.map((t) => `<li>${t}</li>`).join("")}</ul>
-          </div>`).join("")}
-        <div style="display:flex;justify-content:flex-end;margin:70px -58px 0 0"><button class="tbtn" data-go="#/cart">Next</button></div>
-      </div>`,
-    after(root, fit) {
-      wireSkip(root);
-      root.querySelectorAll(".adv-row").forEach((row) => {
+      <h2 class="h1">Advanced Removal</h2>
+      <p class="lede">We can remove polygenic or multifactorial conditions.</p>
+      <div class="adv">${ADVANCED.map((a, i) => `
+        <div class="arow ${S.advanced.includes(i) ? "on" : ""}" data-i="${i}">
+          <div class="head">
+            <button class="box" data-buy aria-label="Add ${a.name}">✓</button>
+            <button class="name" data-more>${a.name}</button>
+            <span class="cost">${money(a.price)}</span>
+            <button class="more" data-more aria-label="More about ${a.name}">${chev}</button>
+          </div>
+          <div class="info mono">${a.info.map((t) => `<p>${t}</p>`).join("")}</div>
+        </div>`).join("")}</div>
+      <div class="actions end">${next("#/cart", "Go to checkout")}</div>`,
+    after(root) {
+      root.querySelectorAll(".arow").forEach((row) => {
         const i = +row.dataset.i;
         row.querySelector("[data-buy]").onclick = () => {
           S.advanced = S.advanced.includes(i) ? S.advanced.filter((x) => x !== i) : [...S.advanced, i];
           S.pro = true; save(); row.classList.toggle("on");
         };
-        row.querySelector("[data-open]").onclick = () => { row.classList.toggle("open"); fit(); };
+        row.querySelectorAll("[data-more]").forEach((b) => (b.onclick = () => row.classList.toggle("open")));
       });
-      fit();
-    },
-    fit(root) {
-      const adv = root.querySelector(".adv");
-      const h = Math.max(2100, adv.offsetTop + adv.offsetHeight + 160);
-      root.querySelector(".vline").style.height = h - 328 + "px";
-      root.querySelector(".rule").style.top = h - 80 + "px";
-      return h;
     },
   };
 }
 
 function cart() {
-  const g = (k) => (S[k] ? ICON.check : ICON.cross);
+  const line = (ok, label, price = "") => `<li class="${ok ? "" : "x"}"><span>${label}</span><span>${price}</span></li>`;
   const hasP = Object.values(S.personality).some((v) => v > 0);
-  const total = (S.pro ? PRO_PRICE : 0) + S.advanced.reduce((t, i) => t + ADVANCED[i].price, 0);
-  const item = (ok, label, sub = "") => `<li>${ok ? ICON.check : ICON.cross}<span class="${ok ? "" : "x"}">${label}</span>${sub}</li>`;
-  const field = (label, value, w, req = true) => `<div class="f"><label>${label}${req ? " <i>*</i>" : ""}</label><input value="${value}" style="width:${w}px" spellcheck="false"></div>`;
+  const f = (label, value, req = true, wide = false) => `<div class="f ${wide ? "wide" : ""}"><label>${label}${req ? " <i>*</i>" : ""}</label><input value="${value}" spellcheck="false"></div>`;
   return {
-    h: 3000,
+    step: "cart",
+    bg: "p23",
     html: `
-      ${scribble("p23")}
       ${back(S.pro ? "#/diseases" : "#/pro")}
+      <h1 class="h1">Cart</h1>
       <div class="cart">
-        <h1>Cart</h1>
-        <h3>What You Have:</h3>
-        <ul class="tree">
-          ${item(GENETIC.every((x) => S[x.key]), "Genetic Selection", `<ul>${GENETIC.map((x) => `<li>${g(x.key)}<span>${x.label}${S[x.key] ? ` — ${OPTION_NAME[S[x.key]] || S[x.key]}` : ""}</span></li>`).join("")}
-            <li>${ICON.check}<span>Height — ${HEIGHT_TICKS[S.height]}</span></li></ul>`)}
-          ${item(S.pro, "Pro Selection", `<ul>
-            ${item(S.pro && S.gender, "Gender" + (S.gender ? ` — ${S.gender}` : ""))}
-            ${item(S.pro && hasP, "Personality")}
-            ${item(S.pro, "Genetic Diseases", `<ul>${item(S.pro && S.advanced.length, "Advanced Removal" + (S.advanced.length ? ` — ${S.advanced.length} condition${S.advanced.length > 1 ? "s" : ""}` : ""))}</ul>`)}
-          </ul>`)}
-        </ul>
-        <div class="total">Total: ${money(total)}</div>
         <form onsubmit="return false" autocomplete="off">
-          <fieldset><legend>Address</legend><h2>Address</h2>
-            ${field("Street Name", "Huning St", 690)}${field("Apartment/Condo/Office Number", "#2230", 530, false)}
-            ${field("Country", "CHINA", 350)}${field("Province/ State", "SHANDONG", 350)}${field("City", "QINGDAO", 350)}
-            ${field("Postal Code (If Applicable)", "264947", 250, false)}${field("Phone Number", "+86 138 0000 0000", 310)}
+          <fieldset><legend>Address</legend>
+            ${f("Street name", "Huning St", true, true)}${f("Apartment / Condo / Office", "#2230", false)}${f("Postal code", "264947", false)}
+            ${f("City", "Qingdao")}${f("Province / State", "Shandong")}${f("Country", "China")}${f("Phone number", "+86 138 0000 0000")}
           </fieldset>
-          <fieldset><legend>Payment Information</legend><h2>Payment Information</h2>
-            ${field("Name", "JANE", 350, false)}${field("Expiration Date", "04 / 34", 350, false)}${field("CVV", "000", 350, false)}
-            ${field("Card Number", "0000 0000 0000 0000", 690, false)}
-            ${field("Street Name", "Huning St", 690)}${field("Apartment/Condo/Office Number", "#2230", 530, false)}
-            ${field("Country", "CHINA", 350)}${field("Province/ State", "SHANDONG", 350)}${field("City", "QINGDAO", 350)}
-            ${field("Postal Code (If Applicable)", "264947", 250, false)}${field("Email", "jane@example.com", 350)}
+          <fieldset><legend>Payment</legend>
+            ${f("Name on card", "Jane", false, true)}${f("Card number", "0000 0000 0000 0000", false, true)}
+            ${f("Expiration date", "04 / 34", false)}${f("CVV", "000", false)}${f("Email", "jane@example.com", true, true)}
           </fieldset>
         </form>
-        <div style="display:flex;justify-content:flex-end"><button class="tbtn" style="font-size:40px" data-go="#/thanks">Confirm</button></div>
+        <aside class="receipt">
+          <p class="h2">What you have</p>
+          <ul>
+            ${line(S.mother, S.mother ? `Mother · Top Choice #${S.mother}` : "Mother", S.mother ? money(MOTHER_FEE[S.mother]) : "")}
+            ${GENETIC.map((g) => line(S[g.key], `${g.label}${S[g.key] ? " · " + nm(S[g.key]) : ""}`)).join("")}
+            ${line(true, `Height · ${S.height} cm`)}
+            ${line(S.pro, "Pro selection", S.pro ? money(PRO_PRICE) : "")}
+            ${line(S.pro && S.gender, `Gender${S.gender ? " · " + nm(S.gender) : ""}`)}
+            ${line(S.pro && hasP, "Personality")}
+            ${line(S.pro, "Genetic diseases package")}
+            ${S.advanced.length ? S.advanced.map((i) => line(true, ADVANCED[i].name, money(ADVANCED[i].price))).join("") : line(false, "Advanced removal")}
+          </ul>
+          <div class="sum"><span>Total</span><span>${money(total())}</span></div>
+          <button class="btn" data-go="#/thanks">Confirm order</button>
+        </aside>
       </div>`,
-    after(root, fit) { fit(); },
-    fit(root) { const c = root.querySelector(".cart"); return Math.max(2400, c.offsetTop + c.offsetHeight + 200); },
   };
 }
 
 function thanks() {
   return {
-    h: 1117,
+    bg: "p24",
     html: `
-      ${scribble("p24")}
-      ${back("#/cart")}
-      <div class="thanks" style="top:470px"><h1>Thank You for Ordering</h1><p>Please Patiently Wait for Your Baby to Arrive</p></div>
-      <button class="tbtn abs" style="left:1450px;top:1010px;font-size:26px" data-restart>Order another</button>`,
+      <section class="thanks">
+        <h1 class="display">Thank You<br>for Ordering</h1>
+        <p class="lede">Please patiently wait for your baby to arrive.</p>
+        <div><button class="btn ghost" data-restart>Order another</button></div>
+      </section>`,
     after(root) { root.querySelector("[data-restart]").onclick = () => { S = fresh(); save(); go("#/"); }; },
   };
 }
 
-/* ---------- router + scaling ---------- */
+/* ---------- router ---------- */
 const ROUTES = { "": home, mother, genetic, pro, gender, personality, diseases, cart, thanks };
-let current = null;
-
 function render() {
   const [, name = "", arg] = (location.hash || "#/").replace(/^#/, "").split("/");
   const screen = (ROUTES[name] || home)(arg);
-  const board = document.createElement("div");
-  board.className = "board";
-  board.style.height = screen.h + "px";
-  board.innerHTML = screen.html;
-  app.replaceChildren(board);
-  current = { screen, board };
-  const fit = () => { if (screen.fit) board.style.height = screen.fit(board) + "px"; scale(); };
-  board.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
-  board.querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", () => { S = fresh(); save(); }));
-  screen.after && screen.after(board, fit);
-  scale();
+  const main = document.createElement("main");
+  main.id = "app";
+  main.innerHTML = screen.html;
+  document.getElementById("app").replaceWith(main);
+  bg.style.backgroundImage = `url(${A}scribbles/${screen.bg}.svg)`;
+  setStep(screen.step);
+  main.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => go(b.dataset.go)));
+  screen.after && screen.after(main);
+  updateTotal();
 }
-
-function scale() {
-  const k = document.documentElement.clientWidth / 1728;
-  app.style.transform = `scale(${k})`;
-  if (current) stage.style.height = current.board.offsetHeight * k + "px";
-}
-
 window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
-window.addEventListener("resize", scale);
-document.fonts && document.fonts.ready.then(() => current && current.screen.fit && render());
 render();

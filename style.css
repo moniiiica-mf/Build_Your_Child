@@ -1,0 +1,150 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #fff; color: #000; }
+body { font-family: "Anton", "Impact", "Arial Narrow", sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input { font: inherit; }
+
+/* Every screen is drawn on a 1728px-wide board (the Figma frame) and zoomed to the window. */
+#app { width: 1728px; transform-origin: 0 0; }
+.board { position: relative; width: 1728px; overflow: hidden; background: #fff; animation: fadein .45s ease both; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+.abs { position: absolute; }
+.scribble { position: absolute; left: 0; top: 0; width: 1728px; pointer-events: none; z-index: 3; opacity: .92; }
+.scribble.under { z-index: 0; }
+
+/* Shared furniture */
+.back { position: absolute; left: 72px; top: 49px; width: 174px; height: 56px; z-index: 6; }
+.back svg { width: 100%; height: 100%; overflow: visible; }
+.back:hover line, .back:hover polyline { stroke-width: 2.2; }
+.rule { position: absolute; left: 73px; width: 1581px; height: 1px; background: #000; z-index: 1; }
+.vline { position: absolute; left: 359px; width: 1px; background: #000; z-index: 1; }
+.label { font-size: 32px; line-height: 1; white-space: nowrap; z-index: 5; }
+.heading { position: absolute; height: 27px; z-index: 5; }
+.heading img { height: 100%; display: block; }
+
+/* Text buttons: solid at rest, outlined on hover (like the Figma states) */
+.tbtn { font-size: 32px; line-height: 1; z-index: 6; transition: color .15s; }
+.tbtn:hover, .nav a:hover span { color: #fff; -webkit-text-stroke: 1.2px #000; }
+.tbtn[disabled] { opacity: .25; cursor: default; }
+.tbtn[disabled]:hover { color: #000; -webkit-text-stroke: 0; }
+
+/* Home */
+.nav { position: absolute; left: 0; top: 0; width: 1728px; height: 250px; display: grid; grid-template-columns: 625px 719px 1fr; border-top: 1px solid #000; z-index: 6; background: #fff; }
+.nav a { display: flex; align-items: center; padding: 0 0 0 46px; font-size: 100px; line-height: 1.1; color: #000; text-decoration: none; border-right: 1px solid #000; }
+.nav a:nth-child(2) { padding-left: 34px; }
+.nav a:last-child { border-right: 0; }
+.home-collage { position: absolute; z-index: 4; transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+.home-collage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.home-collage span { position: absolute; left: 0; top: 100%; margin-top: 8px; font-size: 26px; opacity: 0; transition: opacity .2s; white-space: nowrap; }
+.home-collage:hover { transform: scale(1.08) rotate(-1deg); }
+.home-collage:hover span { opacity: 1; }
+.tagline { position: absolute; right: 74px; font-size: 26px; z-index: 5; }
+
+/* Mother page */
+.thumbs { position: absolute; left: 123px; top: 107px; width: 1481px; height: 150px; display: flex; gap: 0; overflow: hidden; z-index: 4; }
+.thumbs button { flex: none; height: 150px; margin-right: 75px; overflow: hidden; outline-offset: -3px; }
+.thumbs button img { height: 100%; width: 100%; object-fit: cover; display: block; transition: filter .2s; }
+.thumbs button:hover img { filter: brightness(.8); }
+.thumbs button.on { outline: 3px solid #000; }
+.hero { position: absolute; left: 123px; top: 337px; width: 1481px; height: 673px; overflow: hidden; z-index: 4; }
+.hero img { width: 100%; height: 100%; object-fit: cover; display: block; animation: fadein .35s ease both; }
+.hero .pick { position: absolute; right: 29px; top: 26px; font-size: 32px; z-index: 2; }
+.arrow-next { position: absolute; left: 1528px; top: 145px; width: 44px; height: 74px; z-index: 6; background: #fff; }
+.arrow-next svg { width: 100%; height: 100%; }
+
+/* Genetic selection */
+.collage { position: absolute; left: 455px; top: 233px; width: 600px; height: 390px; z-index: 2; }
+.collage img { max-width: 100%; max-height: 100%; display: block; }
+.change { position: absolute; left: 1318px; top: 202px; z-index: 7; }
+.change > button { display: flex; align-items: center; gap: 24px; font-size: 32px; }
+.change > button svg { width: 39px; height: 22px; transition: transform .2s; }
+.change.open > button svg { transform: rotate(180deg); }
+.change ul { list-style: none; margin: 14px 0 0 63px; padding: 0; display: none; }
+.change.open ul { display: block; }
+.change li button { font-size: 24px; color: #fff; -webkit-text-stroke: 1px #000; padding: 3px 0; }
+.change li button:hover, .change li button.on { color: #000; -webkit-text-stroke: 0; }
+.cards { position: absolute; left: 455px; display: flex; gap: 50px; z-index: 4; }
+.card { position: relative; width: 226px; height: 224px; overflow: hidden; background: #d9d9d9; }
+.card img { width: 100%; height: 100%; object-fit: cover; display: block; transition: filter .2s; }
+.card span { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 24px; opacity: 0; transition: opacity .2s; text-transform: capitalize; }
+.card:hover img { filter: brightness(.45); }
+.card:hover span { opacity: 1; }
+.card.on { outline: 4px solid #000; outline-offset: -4px; }
+.card.on img { filter: none; }
+
+.slider { position: absolute; height: 48px; z-index: 5; cursor: pointer; touch-action: none; }
+.slider .track { position: absolute; left: 0; right: 0; top: 16px; height: 16px; border: 1px solid #000; background: #fff; }
+.slider .fill { position: absolute; left: 0; top: 16px; height: 16px; background: #000; }
+.slider .thumb { position: absolute; top: 0; width: 48px; height: 48px; background: #000; }
+.ticks { position: absolute; z-index: 5; font-size: 12px; }
+.ticks div { position: absolute; transform: translateX(-50%); text-align: center; }
+.ticks div::after { content: ""; display: block; width: 2px; height: 10px; margin: 2px auto 0; background: #000; }
+.ticks .base { position: absolute; left: 0; right: 0; top: 23px; height: 2px; background: #000; }
+.small { font-size: 20px; line-height: 1.2; z-index: 5; }
+
+/* Pro upsell */
+.price-circle { position: absolute; left: 122px; top: 328px; width: 468px; height: 468px; border: 1px solid #000; border-radius: 50%; z-index: 4; }
+.price-circle .only { position: absolute; left: 208px; top: 106px; font-size: 30px; }
+.price-circle .amt { position: absolute; left: 46px; top: 170px; font-size: 128px; line-height: 1; }
+.bullets { position: absolute; left: 712px; top: 400px; width: 800px; margin: 0; padding: 0 0 0 30px; font-size: 30px; line-height: 1.33; z-index: 5; }
+.bullets li { margin-bottom: 70px; }
+.title { position: absolute; left: 193px; top: 196px; font-size: 64px; line-height: 1; white-space: nowrap; z-index: 5; }
+
+/* Personality */
+.prow { position: absolute; left: 455px; width: 1100px; height: 48px; z-index: 5; }
+.prow .cname { position: absolute; left: 0; width: 100px; top: 8px; text-align: center; font-size: 32px; cursor: help; }
+.prow .lo { position: absolute; left: 223px; top: 8px; font-size: 32px; }
+.prow .hi { position: absolute; left: 982px; top: 8px; font-size: 32px; }
+.prow .slider { left: 298px; width: 645px; top: 0; }
+.pcard { position: absolute; z-index: 8; width: 280px; pointer-events: none; opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+.pcard.show { opacity: 1; transform: none; }
+.pcard img { width: 100%; display: block; }
+
+/* Diseases */
+.dbox { position: absolute; left: 455px; top: 536px; width: 1139px; height: 474px; border: 1px solid #000; z-index: 4; background: rgba(255,255,255,.6); }
+.dbox ul { list-style: none; margin: 0; padding: 40px 0 0 48px; display: grid; grid-template-columns: 438px 1fr; row-gap: 26px; font-size: 26px; line-height: 1.15; }
+.dbox li { display: flex; gap: 28px; align-items: flex-start; }
+.dbox .note { position: absolute; right: 34px; bottom: 26px; font-size: 16px; color: #bbb; }
+.check { flex: none; width: 34px; height: 34px; }
+.adv-title { position: absolute; left: 452px; top: 1060px; font-size: 92px; line-height: 1; z-index: 5; }
+.adv-sub { position: absolute; left: 455px; top: 1196px; font-size: 30px; z-index: 5; }
+.adv { position: absolute; left: 455px; top: 1300px; width: 1080px; z-index: 5; }
+.adv-row { border-top: 1px solid transparent; padding: 22px 0; }
+.adv-row .line { display: flex; align-items: center; gap: 36px; }
+.adv-row .box { width: 30px; height: 30px; border: 1.5px solid #000; flex: none; display: grid; place-items: center; }
+.adv-row .box svg { width: 34px; height: 34px; display: none; }
+.adv-row.on .box svg { display: block; }
+.adv-row .name { display: flex; align-items: center; gap: 22px; font-size: 30px; }
+.adv-row .name svg { width: 30px; height: 18px; transition: transform .2s; }
+.adv-row.open .name svg { transform: rotate(180deg); }
+.adv-row .price { margin-left: auto; font-size: 44px; }
+.adv-row .info { display: none; margin: 18px 0 0 230px; max-width: 470px; font-family: ui-monospace, Menlo, monospace; font-size: 19px; line-height: 1.45; }
+.adv-row .info li { margin-bottom: 4px; }
+.adv-row.open .info { display: block; }
+
+/* Cart */
+.cart { position: absolute; left: 193px; top: 196px; width: 1310px; z-index: 5; }
+.cart h1 { font-size: 64px; font-weight: 400; margin: 0 0 56px; line-height: 1; }
+.cart h3 { font-size: 30px; font-weight: 400; margin: 0 0 24px 34px; }
+.tree { list-style: none; margin: 0 0 60px 34px; padding: 0; font-size: 30px; }
+.tree ul { list-style: none; padding-left: 46px; margin: 0; }
+.tree li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; line-height: 1.6; }
+.tree li > ul { flex-basis: 100%; }
+.tree .check { width: 30px; height: 30px; }
+.tree .x { color: #bbb; text-decoration: line-through; }
+.tree .tot { margin-left: 18px; color: #000; }
+fieldset { border: 1px solid #000; margin: 0 0 56px; padding: 40px 36px 34px; background: rgba(255,255,255,.55); }
+legend { display: none; }
+fieldset h2 { font-size: 34px; font-weight: 400; margin: 0 0 22px; }
+.f { margin-bottom: 18px; }
+.f label { display: block; font-size: 22px; margin-bottom: 6px; }
+.f label i { color: #e00; font-style: normal; }
+.f input { display: block; height: 46px; border: 1px solid #000; background: #d9d9d9; padding: 0 16px; font-family: ui-monospace, Menlo, monospace; font-size: 22px; letter-spacing: .02em; }
+.total { font-size: 44px; margin: -10px 0 30px; }
+.confirm { position: absolute; z-index: 6; }
+
+/* Thank you */
+.thanks { position: absolute; left: 0; width: 1728px; text-align: center; z-index: 5; }
+.thanks h1 { font-size: 132px; font-weight: 400; margin: 0; line-height: 1; }
+.thanks p { font-size: 56px; margin: 4px 0 0; line-height: 1; }
+#stage { overflow: hidden; position: relative; }
